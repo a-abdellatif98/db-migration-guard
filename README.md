@@ -14,10 +14,10 @@ class RemoveEmailFromUsers < ActiveRecord::Migration[7.0]
 end
 ```
 
-The hook blocks the edit and returns this reason to Claude:
+Running `/migrate-check` on it flags the change as DANGEROUS with this reason:
 
 ```
-Dropping column users.email in db/migrate/20260101120000_remove_email_from_users.rb: existing code still reading or writing it will fail, and the data is lost with no rollback. Safe pattern: stop writing, then stop reading, deploy, and only then drop the column. If the user explicitly confirmed this change, add the comment migration-guard: confirmed to the migration and retry.
+Dropping column users.email in db/migrate/20260101120000_remove_email_from_users.rb: existing code still reading or writing it will fail, and the data is lost with no rollback. Safe pattern: stop writing, then stop reading, deploy, and only then drop the column. If the change is confirmed, proceed with the safe pattern or rehearse it on a sentinel database first.
 ```
 
 ## What It Does
@@ -41,11 +41,15 @@ Dropping column users.email in db/migrate/20260101120000_remove_email_from_users
 
 ## Usage
 
-### Automatic Protection (Hook)
+### On-demand checks
 
-A prompt hook checks every migration edit in Claude Code. It blocks DANGEROUS changes (dropping a column or table, renaming, changing a column type, removing an index) and tells Claude the safe pattern. Everything else goes through.
+The guard runs on demand, through three entry points:
 
-To go ahead with a change you have reviewed, ask Claude to add the comment `migration-guard: confirmed` to the migration (Rails `safety_assured` blocks also pass). The hook is a single model call per Edit/Write, so it adds a short delay to file edits.
+- `/migrate-check` command: reviews a migration file or the pending migrations.
+- `migrate-check` skill: carries the detailed advice and is used automatically when you ask about a migration.
+- `migration-reviewer` agent: a full review of a migration with safe-pattern suggestions.
+
+Nothing blocks edits automatically. DANGEROUS changes are reported with the safe pattern, and you decide whether to proceed.
 
 ### Skill: engine, tenancy and sentinel guidance
 
@@ -96,8 +100,8 @@ The `migration-reviewer` agent performs deep analysis - cross-referencing schema
 ## Risk Levels
 
 - **SAFE** - Adding nullable columns, creating new tables, adding indexes concurrently
-- **WARNING** (flagged by the skill and `/migrate-check`, never blocks) - NOT NULL columns without a default, blocking index builds, unique constraints, unvalidated foreign keys and CHECKs, SET NOT NULL, MySQL `ALGORITHM=COPY` / `LOCK=EXCLUSIVE`, `CONCURRENTLY` on MySQL, tenant-less unique indexes, data changes mixed into schema migrations
-- **DANGEROUS** (blocked by the hook until confirmed) - Dropping columns/tables, renames, column type changes, removing indexes
+- **WARNING** (flagged by the skill and `/migrate-check`) - NOT NULL columns without a default, blocking index builds, unique constraints, unvalidated foreign keys and CHECKs, SET NOT NULL, MySQL `ALGORITHM=COPY` / `LOCK=EXCLUSIVE`, `CONCURRENTLY` on MySQL, tenant-less unique indexes, data changes mixed into schema migrations
+- **DANGEROUS** (flagged with the safe pattern) - Dropping columns/tables, renames, column type changes, removing indexes
 
 ## Examples
 

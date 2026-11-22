@@ -4,7 +4,7 @@
   "author": {
     "name": "Ahmed"
   },
-  "version": "1.2.3",
+  "version": "1.2.4",
   "icon": "assets/icon.svg",
   "homepage": "https://github.com/a-abdellatif98/db-migration-guard",
   "repository": "https://github.com/a-abdellatif98/db-migration-guard",
@@ -12,7 +12,6 @@
   "keywords": [
     "database",
     "django",
-    "hooks",
     "laravel",
     "migrations",
     "multi-tenant",
